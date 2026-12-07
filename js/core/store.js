@@ -21,7 +21,7 @@ export const blank = () => ({
   verify: {},            // { roadmapItemId | 'gate-N': { at } }
   handoffDone: {},
   cmp: { a: null, b: null },
-  ui: { testD: 'all', testS: 'all', testQ: '', obsTab: 'all', logB: 'all', epi: 'all', branchF: 'curated', track: 'genesis', msF: 'all', ledgerEra: 'all', ckPendingOnly: false, logType: 'all', logQ: '', sysF: 'all' },
+  ui: { testD: 'all', testS: 'all', testQ: '', obsTab: 'all', logB: 'all', epi: 'all', branchF: 'curated', track: 'genesis', msF: 'all', ledgerEra: 'all', ckPendingOnly: false, logType: 'all', logQ: '', sysF: 'all', progressMode: 'release', mycoStage: 'G1', mycoMilestone: 'G1D.5' },
   repo: null             // optional override { owner, name }
 });
 

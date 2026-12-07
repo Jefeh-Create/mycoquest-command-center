@@ -1,0 +1,20 @@
+{
+  "id": "undergrowth",
+  "name": "MycoQuest.UnderGrowth",
+  "repository": "https://github.com/Jefeh-Create/Mycoquest.Undergrowth",
+  "tasks": [
+    {
+      "id": "creator-habitat",
+      "title": "Creator attachments and Resonant habitat",
+      "candidate": "1c1e3dcd32e1f1066de7b0c74d22c2154619b10a",
+      "baseline": "e9a4f81dd6033b7782887f2160510fab7027d3c8",
+      "author": "claude",
+      "reviewer": "codex",
+      "source": "night-2026-12-05_051244-1f555fec",
+      "scope": "Lab attachment seating, preview controls and dry/damp contact and sensing feedback.",
+      "handoff": "Dec 5 morning briefing and engineering receipt. Compare attachment seating, saved versus preview controls, and dry/damp contact on this candidate.",
+      "review": "Codex read-only review of 1c1e3dc recommends fixes before playtesting. A surface seam can jump during foot settle, and sensing can disagree with the displayed tendril. The tests leave the walking surface comparison open. Godot and manual play were not rerun by the reviewer.",
+      "reviewDigest": "b67ce6060b4323bce93e7845908d49cbd11d5b9fab80ba8dc66f5cc3202bf89a"
+    }
+  ]
+}

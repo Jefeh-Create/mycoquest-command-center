@@ -10,25 +10,45 @@ import * as orient from './views/orient.js';
 import * as domains from './views/domains.js';
 import * as record from './views/record.js';
 import * as tracker from './tracker.js';
+import * as hub from './views/workspace.js';
 
 // Hosted copy (e.g. GitHub Pages): no local server, so hide the controls that need one.
 const PUBLIC = !/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
+const HUB = Boolean(document.querySelector('meta[name="mycohub-local"]'));
 if (PUBLIC) document.documentElement.classList.add('public');
+if (HUB) {
+  document.documentElement.classList.add('mycohub');
+  const brand = document.querySelector('.brand');
+  brand.href = '#hub-home';
+  brand.setAttribute('aria-label', 'MycoHub by CreatEXP, Command Center');
+  brand.querySelector('.brand-txt').innerHTML = '<b>MycoHub</b><small>CreatEXP · MycoQuest.UnderGrowth</small>';
+  document.querySelector('.footer').textContent = 'MycoHub by CreatEXP · UnderGrowth workspace';
+}
 
-const VIEWS = { ...orient.views, ...now.views, ...git.views, ...tracker.views, ...domains.views, ...record.views };
-const ACTIONS = { ...now.actions, ...git.actions, ...tracker.actions, ...record.actions };
+const VIEWS = { ...orient.views, ...now.views, ...git.views, ...tracker.views, ...domains.views, ...record.views,
+  ...(HUB ? hub.views : {}) };
+const ACTIONS = { ...now.actions, ...git.actions, ...tracker.actions, ...record.actions, ...hub.actions };
 const FORMS = { ...now.forms, ...record.forms };
 
-const NAV = [
+const ARCHIVE_NAV = [
   ['I', 'Orient', [['studio', 'Studio & identity', 'mushroom'], ['pillars', 'Research pillars', 'pillar'], ['timeline', 'The chronicle', 'timeline']]],
   ['II', 'This build', [['overview', 'Command center', 'gauge'], ['build', 'Build dossier', 'dossier'], ['checklist', 'Director checklist', 'checklist'], ['tests', 'Tests & expected', 'flask'], ['regression', 'Regression checks', 'regression'], ['observations', 'Observations', 'obs']]],
   ['III', 'Builds & Git', [['ledger', 'Build ledger', 'lineage'], ['branches', 'Branch map', 'branch'], ['compare', 'Compare builds', 'compare']]],
-  ['IV', 'Progress', [['tracker', 'Release progression', 'ledger'], ['systems', 'Systems atlas', 'atlas']]],
+  ['IV', 'Progress', [['tracker', 'Development Tracker', 'ledger'], ['systems', 'Systems atlas', 'atlas']]],
   ['V', 'Domains', [['d-anatomy', 'Fungal anatomy', 'anatomy'], ['d-morphology', 'Morphology', 'morphology'], ['d-locomotion', 'Locomotion', 'locomotion'], ['d-combat', 'Combat', 'combat'], ['d-editor', 'Editor behaviour', 'editor'], ['d-save', 'Save integrity', 'save']]],
   ['VI', 'Record', [['log', 'Playtest log', 'log'], ['decisions', 'Decision board', 'board'], ['openq', 'Open questions', 'question'], ['handoffs', 'Handoffs', 'handoff']]],
   ['VII', 'Workspace', [['data', 'Data & export', 'data']]]
 ];
+const HUB_NAV = [
+  ['', 'Director’s Command Center', [['hub-home', 'Command Center', 'gauge'], ['hub-directives', 'Directives', 'handoff'],
+    ['hub-tasks', 'Tasks & evidence', 'checklist'], ['hub-desk', 'Director’s Desk', 'board']]],
+  ['', 'Agent offices', hub.offices.map(([id, name]) => ['office-' + id, name, 'dossier'])]
+];
+const ARCHIVE_ENTRY = ['', 'Development archive', [['overview', 'MycoQuest Development Archive', 'atlas']]];
+const inHubOffice = (view) => HUB && (view.startsWith('hub-') || view.startsWith('office-'));
+const NAV = HUB ? [...HUB_NAV, ...ARCHIVE_NAV] : ARCHIVE_NAV;
 const TITLES = Object.fromEntries(NAV.flatMap((g) => g[2].map(([id, label]) => [id, label])));
+if (HUB) TITLES.overview = 'MycoQuest Development Archive';
 
 /* ------------------------------------------------------------------ rendering */
 function badges() {
@@ -44,12 +64,22 @@ function badges() {
 
 function renderNav() {
   const bd = badges();
-  document.getElementById('nav').innerHTML = `<div class="specimen-plate side-plate plate-corner">${NAV.map(([num, label, items]) => `<div class="grp"><i>${num}</i>${esc(label)}</div>${items.map(([id, l, ic]) => `<a href="#${id}" class="${S.view === id ? 'on' : ''}"${S.view === id ? ' aria-current="page"' : ''}>${icon(ic)}${esc(l)}${bd[id] ? `<span class="n ${bd[id][1] && bd[id][0] ? 'hot' : ''}">${bd[id][0]}</span>` : ''}</a>`).join('')}`).join('')}</div>
-    <div class="side-foot">${esc(D.meta.separation || '')}</div>`;
+  const groups = !HUB ? NAV : inHubOffice(S.view) ? [...HUB_NAV, ARCHIVE_ENTRY] :
+    [['', 'MycoHub', [['hub-home', 'Director’s Command Center', 'gauge']]], ...ARCHIVE_NAV];
+  document.getElementById('nav').innerHTML = `<div class="specimen-plate side-plate plate-corner">${groups.map(([num, label, items]) => `<div class="grp">${num ? `<i>${num}</i>` : ''}${esc(label)}</div>${items.map(([id, l, ic]) => `<a href="#${id}" class="${S.view === id ? 'on' : ''}"${S.view === id ? ' aria-current="page"' : ''}>${icon(ic)}${esc(HUB && id === 'overview' ? TITLES.overview : l)}${bd[id] ? `<span class="n ${bd[id][1] && bd[id][0] ? 'hot' : ''}">${bd[id][0]}</span>` : ''}</a>`).join('')}`).join('')}</div>`;
 }
 
 function renderHeader() {
   const sel = document.getElementById('buildSel');
+  if (HUB) {
+    const currentOffice = inHubOffice(S.view);
+    sel.closest('.field-inline').hidden = currentOffice;
+    document.getElementById('syncStrip').innerHTML = currentOffice
+      ? '<span>UnderGrowth · Director’s workspace</span><a href="#overview">Development archive →</a>'
+      : `<span>UnderGrowth · MycoQuest Development Archive</span><a href="#hub-home">Director’s Command Center →</a>
+        ${D.git.generatedAt ? `<span>Git snapshot <b>${esc(stamp(D.git.generatedAt))}</b></span>` : ''}`;
+    if (currentOffice) return;
+  }
   const cur = activeBuild();
   const mark = (b) => (b.lifecycle === 'in-progress' ? '● ' : b.lifecycle.startsWith('awaiting') ? '◐ ' : '');
   sel.innerHTML = D.meta.eras.slice().reverse().map((era) => {
@@ -57,6 +87,7 @@ function renderHeader() {
     return list.length ? `<optgroup label="${esc(era.name)}">${list.map((b) => `<option value="${b.id}" ${b.id === cur.id ? 'selected' : ''}>${mark(b)}${esc(b.name)}${onGitHub(b) ? '' : ' · local'}</option>`).join('')}</optgroup>` : '';
   }).join('');
   const g = D.git;
+  if (HUB) return;
   const refs = g.refs || [];
   const pushed = refs.filter((r) => r.state === 'pushed').length;
   const local = refs.filter((r) => r.state === 'local-only').length;
@@ -81,8 +112,17 @@ function render(keepScroll = true) {
   try { html = VIEWS[S.view](); }
   catch (e) { console.error(e); html = `<div class="banner">${icon('warn')}<div>This view failed to render: ${esc(e.message)}. Check the data files for a typo.</div></div>`; }
   main.innerHTML = `<div class="${lastView !== S.view ? 'page-turn' : ''}">${html}</div>`;
-  document.title = `${TITLES[S.view] || 'Command center'} · MycoQuest Playtest Command Center`;
+  document.title = `${TITLES[S.view] || 'Command center'} · ${HUB ? 'MycoHub by CreatEXP' : 'MycoQuest Playtest Command Center'}`;
   if (lastView !== S.view) { window.scrollTo(0, 0); lastView = S.view; } else if (keepScroll) window.scrollTo(0, y);
+  if (S.view === 'tracker' && S.ui.progressMode === 'mycogenesis') {
+    const rail = main.querySelector('.myco-milestone-timeline');
+    const selected = rail?.querySelector('.myco-milestone.on');
+    if (rail && selected) {
+      const railRect = rail.getBoundingClientRect();
+      const selectedRect = selected.getBoundingClientRect();
+      rail.scrollLeft += selectedRect.left - railRect.left - (rail.clientWidth - selected.clientWidth) / 2;
+    }
+  }
 }
 onChange(() => render(true));
 
@@ -146,6 +186,7 @@ document.addEventListener('keydown', (e) => {
 
 document.addEventListener('change', (e) => {
   const t = e.target, ds = t.dataset;
+  if (ds.hubTask !== undefined) return hub.selectTask(t.value, () => render(true));
   if (t.id === 'buildSel') return commit((s) => { s.active = t.value; });
   if (t.id === 'imp' && t.files?.[0]) return record.importFile(t.files[0]);
   if (saveText(t)) return toast('Saved');
@@ -199,6 +240,10 @@ document.addEventListener('input', (e) => {
 });
 
 document.addEventListener('submit', (e) => {
+  if (HUB && e.target.matches('form[data-hub-form]')) {
+    e.preventDefault();
+    return hub.submit(e.target, () => render(true));
+  }
   const f = e.target.closest('form[data-form]');
   if (!f) return;
   e.preventDefault();
@@ -210,7 +255,7 @@ document.addEventListener('submit', (e) => {
 let palIndex = [], palSel = 0;
 function buildIndex() {
   const ix = [];
-  NAV.forEach((g) => g[2].forEach(([id, l]) => ix.push({ k: 'view', t: l, go: () => go(id) })));
+  NAV.forEach((g) => g[2].forEach(([id]) => ix.push({ k: 'view', t: TITLES[id], go: () => go(id) })));
   D.builds.slice().reverse().forEach((b) => ix.push({ k: 'build', t: `${b.name} · ${b.branch}`, s: b.summary, go: () => { commit((s) => { s.active = b.id; }, { render: false }); go('build'); } }));
   // Reset the Tests filters first, so the target card can never be hidden by an active filter.
   D.tests.forEach((t) => ix.push({ k: 'test', t: `${t.id} · ${t.t}`, s: t.exp, go: () => { commit((s) => { s.ui.testD = 'all'; s.ui.testS = 'all'; s.ui.testQ = ''; }, { render: false }); go('tests', t.id); } }));
@@ -277,13 +322,15 @@ async function refreshPublic(quiet) {
 }
 
 async function boot() {
-  await loadAll();
+  await Promise.all([loadAll(), ...(HUB ? [hub.load()] : [])]);
   if (D.errors.length) {
     document.getElementById('main').innerHTML = `<div class="banner">${icon('warn')}<div><b>Some data files could not be loaded.</b><br>${D.errors.map(esc).join('<br>')}<br><br>Open the site with <b>Open Command Center.cmd</b> (it serves the folder locally). Browsers block reading data files from a double-clicked HTML page.</div></div>`;
     return;
   }
   if (S.active && !D.buildById[S.active]) S.active = null;
-  const v = location.hash.slice(1);
+  const hash = location.hash.slice(1);
+  const v = HUB ? ({workspace: 'hub-home', tasks: 'hub-tasks', desk: 'hub-desk'}[hash] ||
+    hash || (location.pathname === '/index.html' ? 'overview' : 'hub-home')) : hash;
   if (VIEWS[v]) S.view = v;
   document.getElementById('searchBtn').addEventListener('click', openPalette);
   document.getElementById('palInput').addEventListener('input', (e) => { palSel = 0; drawPalette(e.target.value); });
